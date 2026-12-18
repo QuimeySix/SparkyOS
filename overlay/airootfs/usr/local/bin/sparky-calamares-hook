@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Agrega el paso 'shellprocess@sparky' al instalador Calamares de CachyOS.
+
+Se corre en el live USB, justo antes de abrir Calamares. El paso copia el kit
+de SparkyOS (/usr/local/share/sparky) al sistema instalado y deja una
+bienvenida que corre post-instalacion.sh en el primer inicio de sesion.
+Si algo no coincide con lo esperado, no toca nada: el instalador sigue normal
+y el kit queda en el USB para correrlo a mano.
+"""
+import re
+import shutil
+import sys
+from pathlib import Path
+
+SETTINGS = Path("/etc/calamares/settings.conf")
+MODULE_SRC = Path("/usr/local/share/sparky/shellprocess_sparky.conf")
+MODULE_DST = Path("/etc/calamares/modules/shellprocess_sparky.conf")
+INSTANCE = ["- id: sparky", "  module: shellprocess", "  config: shellprocess_sparky.conf"]
+
+
+def patch(text: str) -> str | None:
+    if "shellprocess@sparky" in text:
+        return text
+    lines = text.splitlines()
+    # 1. El paso va justo antes del ultimo "- umount" (fin de la secuencia exec)
+    idx = [i for i, l in enumerate(lines) if re.fullmatch(r"\s*-\s*umount\s*", l)]
+    if not idx:
+        return None
+    i = idx[-1]
+    indent = re.match(r"\s*", lines[i]).group(0)
+    lines.insert(i, f"{indent}- shellprocess@sparky")
+    # 2. Declarar la instancia
+    inst = [i for i, l in enumerate(lines) if re.fullmatch(r"instances:\s*", l)]
+    if inst:
+        j = inst[0] + 1
+        while j < len(lines) and not lines[j].strip():
+            j += 1
+        m = re.match(r"(\s*)-", lines[j]) if j < len(lines) else None
+        pad = m.group(1) if m else ""
+        lines[inst[0] + 1:inst[0] + 1] = [pad + l for l in INSTANCE]
+    else:
+        seq = [i for i, l in enumerate(lines) if re.fullmatch(r"sequence:\s*", l)]
+        if not seq:
+            return None
+        lines[seq[0]:seq[0]] = ["instances:"] + INSTANCE + [""]
+    return "\n".join(lines) + "\n"
+
+
+def main() -> int:
+    if not SETTINGS.exists() or not MODULE_SRC.exists():
+        print("sparky: no encontre la config de Calamares; sigo sin el paso extra")
+        return 0
+    new = patch(SETTINGS.read_text())
+    if new is None:
+        print("sparky: settings.conf tiene otra forma; sigo sin el paso extra")
+        return 0
+    MODULE_DST.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(MODULE_SRC, MODULE_DST)
+    shutil.copy(SETTINGS, SETTINGS.with_suffix(".conf.antes-de-sparky"))
+    SETTINGS.write_text(new)
+    print("sparky: paso de instalacion agregado")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

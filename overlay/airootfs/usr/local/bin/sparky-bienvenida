@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Primer inicio de sesion: abre una terminal y corre la post-instalacion de SparkyOS.
+# Corre una sola vez por usuario. Para repetirla: borrar ~/.local/state/sparky/listo
+marca="$HOME/.local/state/sparky/listo"
+[[ -e "$marca" ]] && exit 0
+[[ -d /run/archiso ]] && exit 0   # en el live USB no se corre
+exec konsole --hold -e bash -c '
+  echo -e "\033[38;5;214mBienvenido a SparkyOS.\033[0m Vamos a terminar de armar el sistema."
+  echo "Te va a pedir tu contraseña para instalar. Podés cerrar esta ventana para hacerlo más tarde"
+  echo "con: bash /usr/local/share/sparky/post-instalacion.sh"
+  echo
+  bash /usr/local/share/sparky/post-instalacion.sh
+'

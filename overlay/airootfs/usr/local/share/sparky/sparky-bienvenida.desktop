@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Bienvenida de SparkyOS
+Comment=Termina de configurar el sistema en el primer inicio
+Exec=/usr/local/bin/sparky-bienvenida
+Icon=utilities-terminal
+X-KDE-autostart-phase=2
+NoDisplay=true
