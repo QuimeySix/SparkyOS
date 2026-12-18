@@ -20,7 +20,7 @@ flat() { flatpak install -y --noninteractive flathub "$@"; }
 
 GPU=$(lspci | grep -Ei 'vga|3d|display' || true)
 es_nvidia() { grep -qi nvidia <<<"$GPU"; }
-es_amd()    { grep -qiE 'amd|ati|radeon' <<<"$GPU"; }
+es_amd()    { grep -qE '\b(AMD|ATI)\b|Radeon' <<<"$GPU"; }
 
 # NVIDIA (RTX 20xx en adelante): el instalador de CachyOS pone el driver abierto (nvidia-open).
 if es_nvidia; then
