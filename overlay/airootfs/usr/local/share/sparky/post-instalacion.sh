@@ -22,6 +22,15 @@ GPU=$(lspci | grep -Ei 'vga|3d|display' || true)
 es_nvidia() { grep -qi nvidia <<<"$GPU"; }
 es_amd()    { grep -qiE 'amd|ati|radeon' <<<"$GPU"; }
 
+# NVIDIA (RTX 20xx en adelante): el instalador de CachyOS pone el driver abierto (nvidia-open).
+if es_nvidia; then
+  if lsmod | grep -q '^nouveau'; then
+    msg "OJO: esta cargado nouveau, no el driver de NVIDIA. Corre 'sudo chwd -a' y reinicia antes de jugar."
+  elif ! lsmod | grep -q '^nvidia'; then
+    msg "OJO: no veo el driver de NVIDIA cargado. Corre 'sudo chwd -a' y reinicia."
+  fi
+fi
+
 # 0. Snapshot de seguridad ---------------------------------------------------
 if command -v snapper >/dev/null; then
   msg "Snapshot Btrfs antes de empezar (se puede volver desde el menu de arranque)"
@@ -47,7 +56,9 @@ if pregunta "Instalar paquetes de gaming (Steam, Proton-CachyOS, Heroic, Lutris,
   mkdir -p ~/.config/environment.d
   {
     echo "# Generado por post-instalacion.sh"
-    es_nvidia && echo "__GL_SHADER_DISK_CACHE_SIZE=12000000000"
+    es_nvidia && printf '%s\n' "__GL_SHADER_DISK_CACHE_SIZE=12000000000" \
+                                "__GL_SHADER_DISK_CACHE_SKIP_CLEANUP=1" \
+                                "PROTON_ENABLE_NVAPI=1"
     es_amd    && echo "MESA_SHADER_CACHE_MAX_SIZE=12G"
     true
   } > ~/.config/environment.d/gaming.conf
