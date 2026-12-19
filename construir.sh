@@ -35,7 +35,6 @@ P="$TRABAJO/iso/archiso"
 msg "3/5 Agregando lo de SparkyOS"
 cp -a "$AQUI/overlay/airootfs/." "$P/airootfs/"
 sed -i \
-  -e 's/^iso_name=.*/iso_name="sparkyos"/' \
   -e 's/^iso_label=.*/iso_label="SPARKY_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"/' \
   -e 's/^iso_publisher=.*/iso_publisher="Leo - SparkyOS, basada en CachyOS"/' \
   -e 's/^iso_application=.*/iso_application="SparkyOS Live"/' \
@@ -60,10 +59,14 @@ printf '{"KPlugin":{"Id":"Sparky","Name":"Sparky"}}\n' > "$P/airootfs/usr/share/
 
 msg "4/5 Compilando (tarda: baja ~3 GB de paquetes)"
 cd "$TRABAJO/iso"
-sudo ./buildiso.sh -p desktop -w
+# buildiso.sh espera iso_name="cachyos" y la fecha fija; por eso no se cambia el nombre ahi
+export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
+sudo --preserve-env=SOURCE_DATE_EPOCH ./buildiso.sh -p desktop -w
 
 msg "5/5 Copiando la ISO"
 mkdir -p "$SALIDA"
-cp -v out/desktop/*.iso "$SALIDA/"
-( cd "$SALIDA" && sha256sum sparkyos*.iso > sparkyos.sha256 )
+ISO_FINAL="sparkyos-$(date --date="@$SOURCE_DATE_EPOCH" +%Y.%m.%d)-x86_64.iso"
+ORIGEN=$(ls -t out/desktop/*.iso | head -1)
+cp -v "$ORIGEN" "$SALIDA/$ISO_FINAL"
+( cd "$SALIDA" && sha256sum "$ISO_FINAL" > "$ISO_FINAL.sha256" )
 msg "Listo: $(ls "$SALIDA"/sparkyos*.iso)"
